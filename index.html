@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>诡异副本 · 互动版</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:#07090b;color:#e8e4da;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  #stage{position:relative;width:100vw;height:100dvh;background:#000}
+  video{width:100%;height:100%;object-fit:contain;background:#000}
+  #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%);z-index:2}
+  .overlay{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 24px 11dvh;background:linear-gradient(transparent 35%,rgba(4,6,8,.88));z-index:4}
+  .overlay.show{display:flex;animation:fadeUp .45s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .q{font-size:21px;font-weight:600;letter-spacing:1px;margin-bottom:22px;text-align:center;text-shadow:0 2px 10px #000}
+  .q::before,.q::after{content:"—";color:#8e1f24;margin:0 10px}
+  .btn{display:block;width:min(440px,88vw);margin:7px 0;padding:16px 22px;font-size:17px;letter-spacing:1px;color:#e8e4da;background:rgba(16,22,26,.72);border:1px solid rgba(214,232,216,.45);border-radius:6px;cursor:pointer;backdrop-filter:blur(8px);text-align:center;transition:all .2s}
+  .btn:hover,.btn:active{background:rgba(62,79,69,.85);border-color:#d6e8d8}
+  .btn.primary{background:#6e0f12;border-color:#a52a2e;color:#f3e9d8;font-weight:700}
+  .btn.primary:hover,.btn.primary:active{background:#8e1f24}
+  .btn.ghost{background:transparent;border-color:rgba(232,228,218,.28);color:#b9b2a2;font-size:15px;padding:12px 22px}
+  #toolbar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;z-index:5;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+  .tool{padding:8px 15px;font-size:14px;letter-spacing:1px;color:#e8e4da;background:rgba(10,14,17,.6);border:1px solid rgba(214,232,216,.35);border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
+  .tool:active{background:rgba(62,79,69,.8)}
+  #nowLabel{font-size:14px;letter-spacing:2px;color:#d6e8d8;text-shadow:0 1px 6px #000}
+  #progress{position:absolute;top:0;left:0;height:3px;background:linear-gradient(90deg,#3f4f45,#a52a2e);width:0;z-index:6;transition:width .5s}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;text-align:center;padding:24px;background:#000;overflow-y:auto}
+  #start .kicker{font-size:13px;letter-spacing:6px;color:#8fa89b}
+  #start h1{font-size:42px;letter-spacing:10px;font-weight:700;color:#e8e4da;text-shadow:0 0 34px rgba(142,31,36,.55)}
+  #start .sub{color:#b9b2a2;font-size:15px;letter-spacing:3px}
+  #start .lines{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  #start .lines span{font-size:13px;letter-spacing:2px;color:#d6e8d8;border:1px solid rgba(214,232,216,.35);padding:7px 14px;border-radius:999px;background:rgba(16,22,26,.55)}
+  #drawer{position:absolute;top:0;right:0;bottom:0;width:min(330px,84vw);background:rgba(9,13,16,.96);border-left:1px solid rgba(214,232,216,.22);z-index:9;transform:translateX(105%);transition:transform .35s ease;padding:66px 20px 24px;overflow-y:auto}
+  #drawer.open{transform:none}
+  #drawer h2{font-size:16px;letter-spacing:4px;color:#d6e8d8;margin-bottom:6px}
+  #drawer p{font-size:13px;color:#8fa89b;margin-bottom:18px;line-height:1.6}
+  .chap{display:flex;justify-content:space-between;align-items:center;width:100%;margin:8px 0;padding:15px 16px;font-size:16px;letter-spacing:1px;color:#e8e4da;background:rgba(255,255,255,.05);border:1px solid rgba(214,232,216,.25);border-radius:8px;cursor:pointer;text-align:left}
+  .chap:active{background:rgba(62,79,69,.7)}
+  .chap .tag{font-size:12px;color:#8fa89b;letter-spacing:1px}
+  .chap.done{border-color:rgba(165,42,46,.6)}
+  .chap.done .tag{color:#c96a6e}
+
+  #choiceBox.banners{justify-content:flex-start;background:rgba(3,4,5,.94);padding:64px 24px 24px;overflow-y:auto}
+  .choice-title{width:min(300px,60vw);margin-bottom:10px}
+  .banner-btn{display:block;width:min(620px,94vw);margin:7px auto;padding:0;background:none;border:none;cursor:pointer;transition:transform .18s,filter .18s}
+  .banner-btn img{width:100%;display:block;border-radius:10px}
+  .banner-btn:hover,.banner-btn:active{transform:scale(1.02);filter:brightness(1.18) drop-shadow(0 0 18px rgba(165,42,46,.65))}
+  .banner-btn.disabled{opacity:.45;filter:grayscale(.4);cursor:not-allowed}
+  .banner-btn.disabled:hover{transform:none;filter:grayscale(.4)}
+  .banner-note{color:#b9b2a2;font-size:14px;letter-spacing:2px;margin-top:4px}
+  #homeUI{position:relative;width:min(1280px,100vw);aspect-ratio:16/9;max-height:100vh}
+  #homeUI img{width:100%;height:100%;object-fit:contain;display:block}
+  #homeUI .hot{position:absolute;left:27%;width:46%;background:transparent;border:none;cursor:pointer;border-radius:12px}
+  #homeUI .hot:hover{background:rgba(255,190,90,.10);box-shadow:0 0 24px rgba(200,60,50,.45) inset}
+  #scrim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:8;display:none}
+  #scrim.show{display:block}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="progress"></div>
+  <video id="player" playsinline webkit-playsinline preload="auto"></video>
+  <div id="vignette"></div>
+  <div id="toolbar">
+    <button class="tool" id="btnBack">← 上个选择</button>
+    <button class="tool" id="btnPause">⏸ 暂停</button>
+    <button class="tool" id="btnChoice">⌂ 回副本选择</button>
+    <div id="nowLabel"></div>
+    <button class="tool" id="btnChapters">☰ 章节</button>
+  </div>
+  <div class="overlay" id="choiceBox">
+    <div class="q" id="choiceQ"></div>
+    <div id="choiceBtns"></div>
+  </div>
+  <div class="overlay" id="endBox">
+    <div class="q" id="endTitle"></div>
+    <div id="endBtns"></div>
+  </div>
+  <div id="scrim"></div>
+  <aside id="drawer">
+    <h2>章节 · 节点</h2>
+    <p>任意一段直接跳过去重玩。玩过的章节会标红框。</p>
+    <div id="chapList"></div>
+    <button class="btn ghost" id="btnRestart" style="width:100%;margin-top:18px">↺ 从 E1 重新开始</button>
+  </aside>
+  <div id="start">
+    <div id="homeUI">
+      <img src="img/home_ui.webp" alt="诡异副本">
+      <button class="hot" id="btnStart" style="top:41%;height:15%" aria-label="开始副本"></button>
+      <button class="hot" id="btnStartChapters" style="top:58%;height:15%" aria-label="章节选择"></button>
+      <button class="hot" id="btnContinue" style="top:75%;height:15%" aria-label="继续副本"></button>
+    </div>
+  </div>
+</div>
+<script>
+/* ===== 剧情节点配置 =====
+   中间返回节点：每段播完都有「回本线开头 / 回E1换线」，
+   章节抽屉可任意跳转，左上角可退回上个选择。
+   视频中间节点：在节点里加 cues，播到指定秒数自动暂停弹选择。
+   例 cues: [{ at: 65, question: "救她还是先跑？", choices: [
+     { text: "救她", goto: "a2" },
+     { text: "先跑", resume: true } ] }]
+   resume:true = 选完在本视频继续播；goto = 跳到别的节点；
+   也可以写 seek: 120 = 跳到本视频120秒处继续。
+*/
+const CONFIG = {
+  title: "诡异副本 · 副本一",
+  startNode: "e1",
+  nodes: {
+    e1: { video: "videos/e1.mp4", label: "E1 开篇", tag: "起点", question: "进入哪个副本？", choices: [
+      { text: "A线 · 诡异高校", goto: "a1", primary: true },
+      { text: "B线 · 火葬场惊魂", goto: "b1", primary: true }
+    ]},
+    a1: { video: "videos/a1.mp4", label: "A线 · 上", tag: "诡异高校", question: "A线 · 上 完", choices: [
+      { text: "继续 A线 · 中", goto: "a2", primary: true },
+      { text: "回到 A线开头重玩", goto: "a1" },
+      { text: "换一条线，回 E1 重选", goto: "e1" }
+    ]},
+    a2: { video: "videos/a2.mp4", label: "A线 · 中", tag: "诡异高校", question: "A线 · 中 完", choices: [
+      { text: "继续 A线 · 下", goto: "a3", primary: true },
+      { text: "回到 A线 · 上 重玩", goto: "a1" },
+      { text: "换一条线，回 E1 重选", goto: "e1" }
+    ]},
+    a3: { video: "videos/a3.mp4", label: "A线 · 下", tag: "诡异高校", end: "A线 · 诡异高校 完", restartAt: "e1", replayAt: "a1" },
+    b1: { video: "videos/b1.mp4", label: "B线 · 上", tag: "火葬场惊魂", question: "B线 · 上 完", choices: [
+      { text: "继续 B线 · 中", goto: "b2", primary: true },
+      { text: "回到 B线开头重玩", goto: "b1" },
+      { text: "换一条线，回 E1 重选", goto: "e1" }
+    ]},
+    /* B线目前只有上、中两段，B中暂作收尾；B下做好后把 b2 改成 choices 跳 b3，
+       再加 b3: { video:"videos/b3.mp4", label:"B线 · 下", tag:"火葬场惊魂", end:"B线 · 火葬场惊魂 完", restartAt:"e1", replayAt:"b1" } */
+    b2: { video: "videos/b2.mp4", label: "B线 · 中", tag: "火葬场惊魂", end: "B线 · 中（下集待补）", restartAt: "e1", replayAt: "b1" }
+  }
+};
+/* ===== 下面不用改 ===== */
+const player=document.getElementById('player');
+const choiceBox=document.getElementById('choiceBox');
+const endBox=document.getElementById('endBox');
+const drawer=document.getElementById('drawer');
+const scrim=document.getElementById('scrim');
+let current=null, history=[], visited=new Set(), firedCues=new Set();
+
+function buildChapters(){
+  const list=document.getElementById('chapList'); list.innerHTML='';
+  Object.entries(CONFIG.nodes).forEach(([id,node])=>{
+    const b=document.createElement('button');
+    b.className='chap'+(visited.has(id)?' done':'');
+    b.innerHTML='<span>'+node.label+'</span><span class="tag">'+(node.tag||'')+(visited.has(id)?' · 已玩':'')+'</span>';
+    b.onclick=()=>{closeDrawer();document.getElementById('start').style.display='none';playNode(id)};
+    list.appendChild(b);
+  });
+}
+function openDrawer(){buildChapters();drawer.classList.add('open');scrim.classList.add('show')}
+function closeDrawer(){drawer.classList.remove('open');scrim.classList.remove('show')}
+
+function playNode(id, push=true){
+  const node=CONFIG.nodes[id];
+  if(!node){alert('节点不存在：'+id);return}
+  if(push && current && current!==id) history.push(current);
+  current=id; visited.add(id); firedCues=new Set();
+  choiceBox.classList.remove('show');
+  endBox.classList.remove('show');
+  document.getElementById('nowLabel').textContent=node.label||'';
+  player.src=node.video;
+  player.play().catch(()=>{});
+  const total=Object.keys(CONFIG.nodes).length;
+  document.getElementById('progress').style.width=Math.min(100,visited.size/total*100)+'%';
+  (node.choices||[]).forEach(c=>{
+    const n=CONFIG.nodes[c.goto];
+    if(n){const v=document.createElement('video');v.preload='auto';v.src=n.video}
+  });
+}
+
+
+player.addEventListener('timeupdate',()=>{
+  const node=CONFIG.nodes[current];
+  if(!node||!node.cues||player.paused) return;
+  node.cues.forEach((cue,i)=>{
+    if(!firedCues.has(i) && player.currentTime>=cue.at){
+      firedCues.add(i);
+      player.pause();
+      document.getElementById('choiceQ').textContent=cue.question||'你的选择是？';
+      const box=document.getElementById('choiceBtns'); box.innerHTML='';
+      cue.choices.forEach(c=>{
+        const b=document.createElement('button');
+        b.className='btn'+(c.primary?' primary':'');
+        b.textContent=c.text;
+        b.onclick=()=>{
+          choiceBox.classList.remove('show');
+          if(c.goto) playNode(c.goto);
+          else if(c.seek!=null){player.currentTime=c.seek;player.play().catch(()=>{})}
+          else player.play().catch(()=>{});
+        };
+        box.appendChild(b);
+      });
+      choiceBox.classList.add('show');
+    }
+  });
+});
+
+player.addEventListener('ended',()=>{
+  const node=CONFIG.nodes[current];
+  if(node.end){
+    document.getElementById('endTitle').textContent=node.end;
+    const box=document.getElementById('endBtns'); box.innerHTML='';
+    const mk=(text,fn,cls)=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=text;b.onclick=fn;box.appendChild(b)};
+    if(node.restartAt) mk('回 E1，换一条线玩',()=>playNode(node.restartAt),'primary');
+    if(node.replayAt) mk('回到本线开头重玩',()=>playNode(node.replayAt));
+    mk('打开章节，任意一段重玩',openDrawer,'ghost');
+    endBox.classList.add('show');
+  }else if(node.choices){
+    const box=document.getElementById('choiceBtns'); box.innerHTML='';
+    if(current==='e1'){
+      choiceBox.classList.add('banners');
+      document.getElementById('choiceQ').innerHTML='<img class="choice-title" src="img/choice_title.png" alt="玩家选择">';
+      const banners=[
+        {img:'img/banner_a.png',goto:'a1',alt:'诡异高校 难度SS'},
+        {img:'img/banner_b.png',goto:'b1',alt:'火葬场惊魂 难度S'},
+        {img:'img/banner_c.png',goto:null,alt:'山野鬼村 难度困难1级'}
+      ];
+      banners.forEach(bn=>{
+        const b=document.createElement('button');
+        b.className='banner-btn'+(bn.goto?'':' disabled');
+        b.innerHTML='<img src="'+bn.img+'" alt="'+bn.alt+'">';
+        if(bn.goto) b.onclick=()=>{choiceBox.classList.remove('banners');playNode(bn.goto)};
+        box.appendChild(b);
+      });
+      const note=document.createElement('div');
+      note.className='banner-note'; note.textContent='山野鬼村 · 暂未开放';
+      box.appendChild(note);
+    }else{
+      choiceBox.classList.remove('banners');
+      document.getElementById('choiceQ').textContent=node.question||'你的选择是？';
+      node.choices.forEach(c=>{
+        const b=document.createElement('button');
+        b.className='btn'+(c.primary?' primary':'');
+        b.textContent=c.text;
+        b.onclick=()=>playNode(c.goto);
+        box.appendChild(b);
+      });
+    }
+    choiceBox.classList.add('show');
+  }
+});
+
+document.getElementById('btnStart').onclick=()=>{
+  document.getElementById('start').style.display='none';
+  playNode(CONFIG.startNode,false);
+};
+document.getElementById('btnStartChapters').onclick=openDrawer;
+const btnPause=document.getElementById('btnPause');
+btnPause.onclick=()=>{ if(player.paused){player.play();btnPause.textContent='⏸ 暂停'}else{player.pause();btnPause.textContent='▶ 继续'} };
+player.addEventListener('play',()=>btnPause.textContent='⏸ 暂停');
+player.addEventListener('pause',()=>btnPause.textContent='▶ 继续');
+function showChoiceScreen(){
+  player.pause();
+  const box=document.getElementById('choiceBtns'); box.innerHTML='';
+  choiceBox.classList.add('banners');
+  document.getElementById('choiceQ').innerHTML='<img class="choice-title" src="img/choice_title.png" alt="玩家选择">';
+  [{img:'img/banner_a.png',goto:'a1',alt:'诡异高校 难度SS'},
+   {img:'img/banner_b.png',goto:'b1',alt:'火葬场惊魂 难度S'},
+   {img:'img/banner_c.png',goto:null,alt:'山野鬼村 难度困难1级'}].forEach(bn=>{
+    const b=document.createElement('button');
+    b.className='banner-btn'+(bn.goto?'':' disabled');
+    b.innerHTML='<img src="'+bn.img+'" alt="'+bn.alt+'">';
+    if(bn.goto) b.onclick=()=>{choiceBox.classList.remove('banners');playNode(bn.goto)};
+    box.appendChild(b);
+  });
+  const note=document.createElement('div');
+  note.className='banner-note'; note.textContent='山野鬼村 · 暂未开放';
+  box.appendChild(note);
+  const back=document.createElement('button');
+  back.className='btn ghost'; back.textContent='▶ 回到刚才的播放';
+  back.onclick=()=>{choiceBox.classList.remove('show','banners');player.play()};
+  box.appendChild(back);
+  choiceBox.classList.add('show');
+}
+document.getElementById('btnChoice').onclick=showChoiceScreen;
+document.getElementById('btnChapters').onclick=openDrawer;
+scrim.onclick=closeDrawer;
+document.getElementById('btnRestart').onclick=()=>{
+  history=[];visited.clear();closeDrawer();
+  document.getElementById('start').style.display='none';
+  playNode(CONFIG.startNode,false);
+};
+document.getElementById('btnBack').onclick=()=>{
+  const prev=history.pop();
+  if(prev) playNode(prev,false);
+};
+player.addEventListener('click',()=>{
+  if(choiceBox.classList.contains('show')||endBox.classList.contains('show')||drawer.classList.contains('open'))return;
+  player.paused?player.play():player.pause();
+});
+buildChapters();
+</script>
+</body>
+</html>
